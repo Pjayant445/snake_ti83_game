@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Snake - TI83 Style</title>
+<style>
+  body {
+    background: #888;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  #game {
+    background: #e0e0e0;
+    image-rendering: pixelated;
+    border: 10px solid #444;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="96" height="64"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const COLS = 32;   // TI83-ish block count
+const ROWS = 21;
+const TILE = 3;    // 96px / 32 columns = 3px tiles
+
+let snake, dir, food, score, running;
+
+function reset() {
+  snake = [{x: 5, y: 5}];
+  dir = {x: 1, y: 0};
+  placeFood();
+  score = 0;
+  running = true;
+}
+
+function placeFood() {
+  while (true) {
+    food = {
+      x: Math.floor(Math.random() * COLS),
+      y: Math.floor(Math.random() * ROWS)
+    };
+    if (!snake.some(s => s.x === food.x && s.y === food.y)) break;
+  }
+}
+
+function update() {
+  if (!running) return;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  // wrap-around
+  if (head.x < 0) head.x = COLS - 1;
+  if (head.x >= COLS) head.x = 0;
+  if (head.y < 0) head.y = ROWS - 1;
+  if (head.y >= ROWS) head.y = 0;
+
+  // self collision
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    running = false;
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    placeFood();
+  } else {
+    snake.pop();
+  }
+}
+
+function draw() {
+  // LCD background
+  ctx.fillStyle = "#e0e0e0";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // draw snake (black blocks)
+  ctx.fillStyle = "#000";
+  snake.forEach(s => ctx.fillRect(s.x * TILE, s.y * TILE, TILE, TILE));
+
+  // draw food
+  ctx.fillStyle = "#000";
+  ctx.fillRect(food.x * TILE, food.y * TILE, TILE, TILE);
+
+  // draw score in top-left (tiny pixel font look)
+  ctx.fillStyle = "#000";
+  ctx.font = "6px monospace";
+  ctx.fillText("S:" + score, 2, 8);
+
+  if (!running) {
+    ctx.fillText("GAME OVER", 20, 32);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+}
+
+window.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" && dir.y === 0) dir = {x: 0, y: -1};
+  if (e.key === "ArrowDown" && dir.y === 0) dir = {x: 0, y: 1};
+  if (e.key === "ArrowLeft" && dir.x === 0) dir = {x: -1, y: 0};
+  if (e.key === "ArrowRight" && dir.x === 0) dir = {x: 1, y: 0};
+  if (e.key === "r") reset();
+});
+
+reset();
+setInterval(loop, 120);
+</script>
+</body>
+</html>
